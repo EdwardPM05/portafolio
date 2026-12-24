@@ -1,5 +1,16 @@
 // Cada tecla: [nombre, { es, en }, proyectos donde se usó]
-const k = (n, es, en, ids = []) => ({ n: typeof n === "string" ? { es: n, en: n } : n, d: { es, en }, ids });
+const k = (n, es, en, ids = []) => {
+  const nombre = typeof n === "string" ? { es: n, en: n } : n;
+  return { n: nombre, d: { es, en }, ids, logos: (LOGOS[nombre.en] ?? []).map((l) => `/images/stack/${l}.svg`) };
+};
+// Logos de cada tecnología, en public/images/stack.
+const LOGOS = {
+  React: ["react"], TypeScript: ["typescript"], JavaScript: ["javascript"], "Next.js": ["nextjs"], Astro: ["astro"], Tailwind: ["tailwind"], HTML: ["html"], CSS: ["css"],
+  "WhatsApp bots": ["whatsapp"], "Edge Functions": ["supabase"], "Gemini, Groq, Ollama": ["gemini", "ollama"], "Chrome extensions": ["chrome"], "Node CLIs": ["node"], OCR: ["ocr"],
+  "Node.js": ["node"], Supabase: ["supabase"], PostgreSQL: ["postgresql"], Firebase: ["firebase"], "SQL Server": ["sqlserver"], MySQL: ["mysql"], Python: ["python"], "C# / .NET": ["csharp"],
+  Kotlin: ["kotlin"], Java: ["java"], "Expo / React Native": ["expo", "react"], "Android SDK": ["android"], "Device Owner (MDM)": ["mdm"], "Google Play": ["googleplay"], ExoPlayer: ["video"], Unity: ["unity"],
+  Git: ["git"], GitHub: ["github"], npm: ["npm"], Vercel: ["vercel"], Figma: ["figma"], "VS Code": ["vscode"], "Visual Studio": ["visualstudio"], IntelliJ: ["intellij"],
+};
 
 export const capas = [
   {
@@ -7,7 +18,7 @@ export const capas = [
     d: { es: "Lo que la gente ve y toca en el navegador: paneles, catálogos y sitios que se adaptan a cualquier pantalla.", en: "What people see and touch in the browser: panels, catalogues and sites that adapt to any screen." },
     teclas: [
       k("React", "Mi base para paneles y sistemas con mucha interacción: componentes, estado y datos en tiempo real.", "My base for panels and highly interactive systems: components, state and real-time data.", ["goyo", "bandeja", "qhawana", "elixir", "formblaster", "hornada", "alpase"]),
-      k("TypeScript", "Lo uso en casi todo lo nuevo: los tipos atrapan errores antes de que lleguen a quien usa la app.", "I use it in almost everything new: types catch mistakes before they reach the person using the app.", ["novaapp", "novaweb", "mikhuna", "qhawana", "ayni", "formblaster", "hornada", "alpase", "luz"]),
+      k("TypeScript", "Lo uso en casi todo lo nuevo: los tipos atrapan errores antes de que lleguen a quien usa la app.", "I use it in almost everything new: types catch mistakes before they reach the person using the app.", ["novaapp", "novaweb", "mikhuna", "qhawana", "ayni", "formblaster", "hornada", "alpase", "luz", "anden"]),
       k("JavaScript", "Extensiones de Chrome, herramientas de terminal y sitios sin framework.", "Chrome extensions, command-line tools and framework-free sites.", ["fastdata", "lineas", "consulta", "vetpage"]),
       k("Next.js", "Rutas, servidor y despliegue en un solo proyecto. Con él hice un ERP completo.", "Routing, server and deployment in one project. I built a full ERP with it.", ["goyo", "formblaster"]),
       k("Astro", "Para sitios que deben cargar al instante y aparecer bien en buscadores.", "For sites that must load instantly and do well in search engines.", ["novaweb", "elixir", "luz"]),

@@ -2,7 +2,9 @@ import "./estilos.css";
 import { proyectos } from "./datos/proyectos.js";
 import { certificados, ENLACES, experiencia, ui, wsp } from "./datos/perfil.js";
 import { capas } from "./datos/stack.js";
+import { nivelInicial } from "./escena/calidad.js";
 import { cargar, hayWebGL } from "./escena/equipos.js";
+import { bloqueo, codigo } from "./escena/portada.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const guardar = (k, x) => {
@@ -22,6 +24,7 @@ const t = (x) => esc(tx(x));
 const u = (k) => t(ui[k]);
 const ext = 'target="_blank" rel="noreferrer"';
 
+const colgados = certificados.filter((c) => c.img); // van primero en la lista: el índice es el mismo
 const orden = [...proyectos.filter((p) => p.uso), ...proyectos.filter((p) => !p.uso)];
 const porId = Object.fromEntries(proyectos.map((p) => [p.id, p]));
 
@@ -85,20 +88,20 @@ function plantilla() {
   </div></div></section>
   ${orden.map((p, i) => fichaProyecto(p, i === 0 ? "proyectos" : i === primeroPropio ? "propios" : "")).join("")}
   <section id="stack" class="zona" data-toma="teclado"><div class="vista alto">
-    <div class="papel franja"><h2>${u("stackT")}</h2><p>${u("stackP")}</p></div>
+    <div class="papel franja"><h2>${u("stackT")}</h2></div>
     <div class="teclas">${capas.map((c, f) => `<div><button type="button" class="capa" data-f="${f}" data-k="0">${t(c.capa)}</button>${c.teclas.map((k, i) => `<button type="button" data-f="${f}" data-k="${i + 1}">${t(k.n)}</button>`).join("")}</div>`).join("")}</div>
     <div class="papel info" id="info" aria-live="polite">${infoTecla()}</div></div></section>
   <section id="perfil" class="zona" data-toma="cierre"><div class="vista"><div class="papel ancho"><h2>${u("perfilT")}</h2>${ui.perfilP[idioma].map((x) => `<p>${esc(x)}</p>`).join("")}
     <h3>${u("puedo")}</h3><ul class="servicios">${ui.servicios[idioma].map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div></section>
   ${experiencia
     .map(
-      (e, i) => `<section class="zona"${i ? "" : ' id="experiencia"'} data-toma="libros" aria-label="${esc(e.empresa)}"><div class="vista"><article class="papel ancho"><p class="estado">${t(e.fecha)}</p><h2>${esc(e.empresa)}</h2><p class="detalle">${t(e.puesto)}</p>
+      (e, i) => `<section class="zona"${i ? "" : ' id="experiencia"'} data-toma="libros" data-libro="${i}" aria-label="${esc(e.empresa)}"><div class="vista"><article class="papel ancho"><p class="estado">${t(e.fecha)}</p><h2>${esc(e.empresa)}</h2><p class="detalle">${t(e.puesto)}</p>
     <ul class="lista">${e.puntos[idioma].map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p class="usado">${e.ids.map((id) => `<button type="button" data-ir="${id}">${t(porId[id].nombre)}</button>`).join("")}</p></article></div></section>`,
     )
     .join("")}
   <section id="estudios" class="zona" data-toma="diplomas"><div class="vista"><div class="papel ancho"><h2>${u("estT")}</h2><p class="detalle">${u("uni")}</p><p>${u("uniD")}</p>
-    <ul class="certs">${certificados.map((c) => `<li><a href="${c.href}" ${ext}>${t(c.t)}</a><span>${t(c.f)}</span></li>`).join("")}</ul></div></div></section>
-  <section id="contacto" class="zona" data-toma="cierre"><div class="vista"><div class="libre"><h2>${u("cierreT")}</h2><p class="rol">${u("cierreP")}</p>
+    <ul class="certs">${certificados.map((c, i) => `<li data-cert="${i}"><a href="${c.href}" ${ext}>${t(c.t)}</a><span>${t(c.f)}</span></li>`).join("")}</ul></div></div></section>
+  <section id="contacto" class="zona" data-toma="cierre"><div class="vista"><div class="libre"><h2>${u("cierreT")}</h2><p class="rol">${u("cierreP")} <span class="hora">${u("hora")} <time></time>.</span></p>
     <div class="acciones"><a class="boton" href="${w}" ${ext}>${u("wsp")}</a><a class="boton claro" href="${ENLACES.linkedin}" ${ext}>LinkedIn</a><a class="boton claro" href="${ENLACES.github}" ${ext}>GitHub</a><a class="boton claro" href="${ENLACES.cv}" download>${u("cv")}</a></div></div></div></section>
 </main>
 <nav class="tira" aria-label="${u("navProy")}">${orden.map((p) => `<button type="button" data-ir="${p.id}">${t(p.nombre)}</button>`).join("")}</nav>
@@ -123,6 +126,19 @@ function precargar(i) {
   if (p?.fotos.length > 1) cargar(p.fotos[((indice.get(p.id) ?? 0) + 1) % p.fotos.length].src).catch(() => {});
 }
 
+// Al ver la mesa completa las pantallas me presentan; los proyectos aparecen recién al bajar.
+const ENTRADA = new Set(["ancha", "cierre"]);
+function portada() {
+  mesa?.monitor.vivo(codigo(idioma));
+  mesa?.celular.vivo(bloqueo(idioma));
+}
+
+const ponerHora = () => {
+  const e = $(".hora time");
+  if (e) e.textContent = new Intl.DateTimeFormat(idioma === "es" ? "es-PE" : "en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Lima" }).format(new Date());
+};
+setInterval(ponerHora, 5000);
+
 function activar(z) {
   activa?.classList.remove("activa");
   activa = z;
@@ -141,7 +157,12 @@ function activar(z) {
       b.setAttribute("aria-current", String(si));
       if (si) tira.scrollLeft = b.offsetLeft - tira.clientWidth / 2 + b.offsetWidth / 2;
     }
-  } else mesa?.irA(z.dataset.toma);
+  } else {
+    mesa?.irA(z.dataset.toma);
+    if (ENTRADA.has(z.dataset.toma)) portada();
+  }
+  mesa?.libro(Number(z.dataset.libro ?? -1));
+  mesa?.diploma(-1);
   if (mesa) precargar(zonas.indexOf(z));
 }
 
@@ -258,8 +279,8 @@ function pintar() {
   app.innerHTML = plantilla();
   zonas = [...document.querySelectorAll(".zona")];
   activa = null;
-  mesa?.teclado(capas.map((c) => [tx(c.capa), ...c.teclas.map((k) => tx(k.n))]));
-  mesa?.diplomas(certificados.slice(0, 4).map((c) => [tx(c.t), tx(c.f)]));
+  mesa?.teclado(capas.map((c) => [{ n: tx(c.capa), logos: [] }, ...c.teclas.map((k) => ({ n: tx(k.n), logos: k.logos }))]));
+  ponerHora();
   elegirTecla(...tecla);
   alScroll();
 }
@@ -308,6 +329,12 @@ document.addEventListener("click", (e) => {
     b.textContent = tx(si ? ui.menos : ui.mas);
   }
 });
+// Señalar un certificado de la lista adelanta su diploma en la pared.
+for (const [ev, si] of [["pointerover", 1], ["focusin", 1], ["pointerout", 0], ["focusout", 0]])
+  document.addEventListener(ev, (e) => {
+    const li = e.target.closest?.("[data-cert]");
+    if (li) mesa?.diploma(si ? Number(li.dataset.cert) : -1);
+  });
 addEventListener("keydown", (e) => e.key === "Escape" && salir());
 // Las fichas ocultas no reciben foco: al salir de la última (o primera) con Tab, se pasa a la zona vecina.
 document.addEventListener("keydown", (e) => {
@@ -322,7 +349,8 @@ document.addEventListener("keydown", (e) => {
 });
 
 document.body.append(uso);
-if (hayWebGL()) {
+const { nivel, fijo } = nivelInicial();
+if (nivel >= 0 && hayWebGL()) {
   raiz.classList.add("con-3d");
   pintar();
   try {
@@ -330,7 +358,25 @@ if (hayWebGL()) {
     await document.fonts?.load('600 40px "Schibsted Grotesk"').catch(() => {});
     mesa = crearEscena($("#escena"), {
       tema,
+      nivel,
+      fijo,
+      // Ni con lo mínimo va fluido: se queda la versión sin 3D, en el mismo sitio de la página.
+      alRendirse() {
+        const i = zonas.indexOf(activa);
+        salir();
+        mesa = null;
+        raiz.classList.remove("con-3d");
+        pintar();
+        irA(zonas[i] ?? zonas[0]);
+      },
       alTecla: elegirTecla,
+      empresas: experiencia.map((e) => ({ nombre: e.empresa, ...e.libro })),
+      diplomas: colgados.map((c) => c.img),
+      alTocar(tipo, i) {
+        if (tipo === "libro") irA($(`[data-libro="${i}"]`));
+        else if (activa?.id === "estudios") open(colgados[i].href, "_blank", "noopener");
+        else irA($("#estudios"));
+      },
       alPulsar(equipo) {
         const p = porId[activa?.dataset.p];
         if (!p) return activa?.id === "inicio" && irA($(equipo === "celular" ? '[data-p="novaapp"]' : "#proyectos"));
@@ -351,8 +397,6 @@ if (hayWebGL()) {
       g.font = `500 ${c.width * 0.03}px "Schibsted Grotesk", sans-serif`;
       g.fillText(tx(ui.sinFotos), c.width / 2, c.height * 0.57);
     };
-    mesa.monitor.mostrar(porId.novaweb.fotos[0].src, true);
-    mesa.celular.mostrar(porId.novaapp.fotos[0].src, true);
     window.mesa = import.meta.env.DEV ? mesa : undefined;
   } catch (err) {
     console.error(err);

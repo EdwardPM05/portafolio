@@ -267,6 +267,9 @@ export function git(root, L) {
   });
 }
 
+/** Pocas opciones: a la vista y con un toque, en vez de una lista desplegable. */
+const elige = (titulo, nombre, opciones) => `<fieldset class="elige"><legend>${titulo}</legend>${opciones.map((o, i) => `<label><input type="radio" name="${nombre}" value="${o}" ${i ? "" : "checked"}>${o}</label>`).join("")}</fieldset>`;
+
 export function formulario(root, L) {
   const paises = {
     [L("Perú", "Peru")]: ["DNI", () => num(8), () => `9${num(8)}`, ["Quispe", "Huamán", "Rojas"], ["Lima", "Cusco", "Trujillo"], ["BCP", "Interbank", "BBVA"]],
@@ -279,11 +282,10 @@ export function formulario(root, L) {
   const uno = (l) => l[Math.floor(Math.random() * l.length)];
   const T = tiempos();
   const campos = [L("Nombre", "First name"), L("Apellido", "Last name"), "DNI", L("Celular", "Phone"), L("Correo", "Email"), L("Ciudad", "City"), L("Banco", "Bank")];
-  root.innerHTML = `<div class="d d-form"><form><h2>${L("Registro de cliente", "Customer registration")}</h2>${campos.map((c, i) => `<label><span>${c}</span><input data-i="${i}" autocomplete="off"></label>`).join("")}</form><aside><h3>FastData</h3><label>${L("País", "Country")}<select>${Object.keys(paises).map((p) => `<option>${p}</option>`).join("")}</select></label><button class="fuerte" data-ll>${L("Llenar formulario", "Fill form")}</button><button data-li>${L("Limpiar", "Clear")}</button><p aria-live="polite"></p></aside></div>`;
+  root.innerHTML = `<div class="d d-form"><form><h2>${L("Registro de cliente", "Customer registration")}</h2>${campos.map((c, i) => `<label><span>${c}</span><input data-i="${i}" autocomplete="off"></label>`).join("")}</form><aside><h3>FastData</h3>${elige(L("País", "Country"), "pais", Object.keys(paises))}<button class="fuerte" data-ll>${L("Llenar formulario", "Fill form")}</button><button data-li>${L("Limpiar", "Clear")}</button><p aria-live="polite"></p></aside></div>`;
   const inputs = [...root.querySelectorAll("form input")];
-  const sel = root.querySelector("select");
-  const doc = () => (inputs[2].previousElementSibling.textContent = paises[sel.value][0]);
-  sel.onchange = doc;
+  const pais = () => paises[root.querySelector("[name=pais]:checked").value];
+  root.querySelector(".elige").onchange = () => (inputs[2].previousElementSibling.textContent = pais()[0]);
   root.onsubmit = (e) => e.preventDefault();
   root.onclick = (e) => {
     const b = e.target.closest("aside button");
@@ -294,7 +296,7 @@ export function formulario(root, L) {
       root.querySelector("aside p").textContent = "";
       return;
     }
-    const [, id, tel, ap, ciu, ban] = paises[sel.value];
+    const [, id, tel, ap, ciu, ban] = pais();
     const n = uno(["Lucía", "Andrés", "Camila", "Diego", "Valeria"]);
     const a = uno(ap);
     const plano = (s) => s.normalize("NFD").replace(/[^a-zA-Z]/g, "").toLowerCase();
@@ -384,7 +386,7 @@ export function citas(root, L) {
   let sel = "10:00";
   const pintar = () => {
     root.innerHTML = `<div class="d d-citas"><section><h2>${L("Agenda de hoy", "Today's schedule")}</h2><ul>${horas.map((h) => `<li class="${agenda[h] ? "" : "libre"} ${h === sel ? "sel" : ""}"><b>${h}</b>${agenda[h] ? `<span>${esc(agenda[h][0])}<small>${agenda[h][1]}</small></span><button data-x="${h}">${L("Cancelar", "Cancel")}</button>` : `<button data-h="${h}">${L("Libre: agendar aquí", "Free: book here")}</button>`}</li>`).join("")}</ul></section>
-      <form><h2>${L("Nueva cita", "New appointment")}</h2><p>${sel ? `${L("Hora", "Time")}: <b>${sel}</b>` : L("Elige una hora libre.", "Choose a free time.")}</p><label>${L("Mascota", "Pet")}<input required maxlength="24" placeholder="Rocky"></label><label>${L("Motivo", "Reason")}<select>${mot.map((m) => `<option>${m}</option>`).join("")}</select></label><button class="fuerte" ${sel ? "" : "disabled"}>${L("Agendar", "Book")}</button></form></div>`;
+      <form><h2>${L("Nueva cita", "New appointment")}</h2><p>${sel ? `${L("Hora", "Time")}: <b>${sel}</b>` : L("Elige una hora libre.", "Choose a free time.")}</p><label>${L("Mascota", "Pet")}<input required maxlength="24" placeholder="Rocky"></label>${elige(L("Motivo", "Reason"), "motivo", mot)}<button class="fuerte" ${sel ? "" : "disabled"}>${L("Agendar", "Book")}</button></form></div>`;
   };
   root.onclick = (e) => {
     const { h, x } = e.target.dataset;
@@ -395,7 +397,7 @@ export function citas(root, L) {
   };
   root.onsubmit = (e) => {
     e.preventDefault();
-    agenda[sel] = [root.querySelector("input").value.trim() || "Rocky", root.querySelector("select").value];
+    agenda[sel] = [root.querySelector("input").value.trim() || "Rocky", root.querySelector("[name=motivo]:checked").value];
     sel = horas.find((h) => !agenda[h]) ?? "";
     pintar();
   };

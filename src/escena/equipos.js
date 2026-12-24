@@ -32,6 +32,7 @@ export class Pantalla {
     this.actual = null;
     this.t = 1;
     this.pide = 0;
+    this.cada = 1 / 14;
     this.pintar();
   }
   async mostrar(src, instantaneo = false) {
@@ -44,19 +45,45 @@ export class Pantalla {
       /* sin red: se queda la captura anterior */
     }
   }
+  /** Contenido que se dibuja solo: `fn(g, lienzo, segundos)` unas veces por segundo, hasta que entre una captura.
+   *  Si `fn` devuelve un número, son los segundos que puede esperar porque nada cambia. */
+  vivo(fn) {
+    this.pide++;
+    Object.assign(this, { fn, actual: null, t: 1, seg: quieto ? 999 : 0, falta: 0 });
+  }
   poner(im, instantaneo) {
+    if (this.fn) {
+      // La captura entra empujando lo que se estaba dibujando.
+      const copia = document.createElement("canvas");
+      copia.width = this.c.width;
+      copia.height = this.c.height;
+      copia.getContext("2d").drawImage(this.c, 0, 0);
+      this.actual = copia;
+      this.fn = null;
+    }
     if (im === this.actual) return;
     this.antes = this.actual;
     this.actual = im;
     this.t = instantaneo || !this.antes ? 1 : 0;
     this.pintar();
   }
-  /** Devuelve true mientras hay transición. */
+  /** Devuelve 2 mientras algo se mueve, 1 si solo cambió el dibujo y 0 si sigue igual. */
   avanzar(dt) {
-    if (this.t >= 1) return false;
+    const nueva = this.nueva ? 1 : 0;
+    this.nueva = false;
+    if (this.fn) {
+      this.seg += dt;
+      this.falta -= dt;
+      if (this.falta > 0) return nueva;
+      const espera = this.fn(this.g, this.c, this.seg);
+      this.falta = quieto ? 1e6 : (espera ?? this.cada);
+      this.tex.needsUpdate = true;
+      return espera === undefined ? 2 : 1;
+    }
+    if (this.t >= 1) return nueva;
     this.t = Math.min(1, this.t + dt / 0.55);
     this.pintar();
-    return true;
+    return 2;
   }
   dibujar(im, dy) {
     const { g, c } = this;
@@ -82,6 +109,7 @@ export class Pantalla {
     if (this.actual) this.dibujar(this.actual, c.height * (1 - e));
     else this.vacia?.(g, c);
     this.tex.needsUpdate = true;
+    this.nueva = true;
   }
 }
 
@@ -179,8 +207,8 @@ export function crearCelular({ color = "#34383d", res = 540 } = {}) {
   return g;
 }
 
-export function crearRender(canvas, { alpha = false, exposure = 1 } = {}) {
-  const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha, powerPreference: "high-performance" });
+export function crearRender(canvas, { alpha = false, exposure = 1, antialias = true } = {}) {
+  const r = new THREE.WebGLRenderer({ canvas, antialias, alpha, powerPreference: "high-performance" });
   r.toneMapping = THREE.ACESFilmicToneMapping;
   r.toneMappingExposure = exposure;
   r.shadowMap.enabled = true;

@@ -9,6 +9,7 @@ export const wsp = (l) => `https://wa.me/51993964021?text=${encodeURIComponent(E
 export const experiencia = [
   {
     empresa: "Nova Smart",
+    libro: { logo: "/images/logos/nova.webp", tapa: "#15181f", tinta: "#ffffff", grosor: 0.29 },
     puesto: { es: "Desarrollador full stack", en: "Full stack developer" },
     fecha: { es: "Julio 2026 a la actualidad", en: "July 2026 to present" },
     puntos: {
@@ -31,6 +32,7 @@ export const experiencia = [
   },
   {
     empresa: "SIMA ISP",
+    libro: { logo: "/images/logos/sima.webp", tapa: "#16284f", tinta: "#ffffff", grosor: 0.23 },
     puesto: { es: "Desarrollador full stack, freelance", en: "Full stack developer, freelance" },
     fecha: { es: "Marzo a junio de 2026", en: "March to June 2026" },
     puntos: {
@@ -41,6 +43,7 @@ export const experiencia = [
   },
   {
     empresa: "Goyo Motors",
+    libro: { logo: "/images/logos/goyo.webp", tapa: "#eef1f5", tinta: "#04409a", grosor: 0.3 },
     puesto: { es: "Desarrollador full stack, freelance", en: "Full stack developer, freelance" },
     fecha: { es: "Julio 2025 a junio 2026", en: "July 2025 to June 2026" },
     puntos: {
@@ -52,15 +55,19 @@ export const experiencia = [
 ];
 
 const cr = (f) => `https://virtual.autonoma.edu.pe/ConstanciasRA/${f}.pdf`;
+const img = (n, vertical = false) => ({ src: `/images/diplomas/${n}.webp`, vertical });
+// Los mismos de LinkedIn. Los que llevan `img` están colgados en la pared.
 export const certificados = [
-  { t: { es: "Excelencia Autónoma", en: "Autónoma Excellence Award" }, f: { es: "Diciembre 2026", en: "December 2026" }, href: cr("W202612160131AEB2D") },
-  { t: { es: "Finalista del Autónoma Challenge 2026", en: "Autónoma Challenge 2026 finalist" }, f: { es: "Julio 2026", en: "July 2026" }, href: cr("W20260719133149728") },
-  { t: { es: "Analista Programador", en: "Programmer Analyst" }, f: { es: "Noviembre 2025", en: "November 2025" }, href: cr("W20251112121CP4953") },
-  { t: { es: "Microsoft Excel Profesional", en: "Microsoft Excel Professional" }, f: { es: "Junio 2025", en: "June 2025" }, href: cr("W20250622143169BE2") },
+  { t: { es: "Excelencia Autónoma", en: "Autónoma Excellence Award" }, f: { es: "Diciembre 2026", en: "December 2026" }, href: cr("W202612160131AEB2D"), img: img("excelencia") },
+  { t: { es: "Finalista del Autónoma Challenge 2026", en: "Autónoma Challenge 2026 finalist" }, f: { es: "Julio 2026", en: "July 2026" }, href: cr("W20260719133149728"), img: img("challenge") },
+  { t: { es: "Analista Programador", en: "Programmer Analyst" }, f: { es: "Noviembre 2025", en: "November 2025" }, href: cr("W20251112121CP4953"), img: img("analista", true) },
+  { t: { es: "Microsoft Excel Profesional", en: "Microsoft Excel Professional" }, f: { es: "Junio 2025", en: "June 2025" }, href: cr("W20250622143169BE2"), img: img("excel", true) },
+  { t: { es: "Congreso Internacional de Ingeniería y Arquitectura: IA aplicada", en: "International Engineering and Architecture Congress: applied AI" }, f: { es: "Junio 2023", en: "June 2023" }, href: cr("W20230621172181214"), img: img("congreso", true) },
   { t: { es: "Competencias digitales e inteligencia artificial", en: "Digital skills and artificial intelligence" }, f: { es: "Diciembre 2026", en: "December 2026" }, href: cr("W202612151941F8F43") },
   { t: { es: "Pensamiento crítico e innovación", en: "Critical thinking and innovation" }, f: { es: "Julio 2026", en: "July 2026" }, href: cr("W2026072310511DC1B") },
-  { t: { es: "Congreso Internacional de Ingeniería y Arquitectura", en: "International Engineering and Architecture Congress" }, f: { es: "Junio 2023", en: "June 2023" }, href: cr("W20230621172181214") },
-  { t: { es: "Webinar Internacional de Ingeniería de Software", en: "International Software Engineering Webinar" }, f: { es: "Mayo 2023", en: "May 2023" }, href: cr("W202305301211CEFD4") },
+  { t: { es: "Autogestión y bienestar profesional", en: "Self-management and professional wellbeing" }, f: { es: "Julio 2026", en: "July 2026" }, href: cr("W20260722205181B6D") },
+  { t: { es: "Habilidades digitales", en: "Digital skills certificate" }, f: { es: "Enero 2025", en: "January 2025" }, href: cr("W202501150701D078D") },
+  { t: { es: "Webinar Internacional de Ingeniería de Sistemas e Ingeniería de Software", en: "International Systems and Software Engineering Webinar" }, f: { es: "Mayo 2023", en: "May 2023" }, href: cr("W202305301211CEFD4") },
 ];
 
 export const ui = {
@@ -73,7 +80,7 @@ export const ui = {
   menu: { es: "Menú", en: "Menu" },
   aNoche: { es: "Cambiar a noche", en: "Switch to night" },
   aDia: { es: "Cambiar a día", en: "Switch to day" },
-  rol: { es: "Construyo apps móviles y los sistemas que las sostienen. Esta es mi mesa: acércate y usa lo que hago.", en: "I build mobile apps and the systems behind them. This is my desk: come closer and use what I make." },
+  rol: { es: "Construyo apps móviles y los sistemas que las sostienen.", en: "I build mobile apps and the systems behind them." },
   cv: { es: "Descargar CV", en: "Download CV (Spanish)" },
   wsp: { es: "Escribirme por WhatsApp", en: "Message me on WhatsApp" },
   enUso: { es: "En uso por una empresa", en: "In use by a company" },
@@ -94,7 +101,6 @@ export const ui = {
   de: { es: "de", en: "of" },
   sinFotos: { es: "Sistema interno, sin capturas públicas", en: "Internal system, no public screenshots" },
   stackT: { es: "Mi teclado es mi stack", en: "My keyboard is my stack" },
-  stackP: { es: "Presiona una tecla y te cuento cómo la uso.", en: "Press a key and I'll tell you how I use it." },
   usadoEn: { es: "La usé en", en: "I used it in" },
   perfilT: { es: "De la idea a la tienda de apps", en: "From the idea to the app store" },
   perfilP: {
@@ -116,5 +122,6 @@ export const ui = {
   uni: { es: "Ingeniería de Software", en: "Software Engineering" },
   uniD: { es: "Universidad Autónoma del Perú, desde marzo de 2023. También Inglés I y II.", en: "Universidad Autónoma del Perú, since March 2023. Also English I and II." },
   cierreT: { es: "Hay sitio en la mesa para tu proyecto.", en: "There's room on the desk for your project." },
+  hora: { es: "En el reloj de mi pared son las", en: "The clock on my wall says" },
   cierreP: { es: "Estoy disponible para puestos y proyectos. Vivo en Lima y respondo por WhatsApp.", en: "I'm available for jobs and projects. I live in Lima and reply on WhatsApp." },
 };

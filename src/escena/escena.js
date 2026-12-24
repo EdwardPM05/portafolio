@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { crearCelular, crearMonitor, crearRender, entorno, mate, metal, quieto, reloj, sombra, suave } from "./equipos.js";
+import { NIVELES, recordar, vigia } from "./calidad.js";
+import { cargar, crearCelular, crearMonitor, crearRender, entorno, mate, metal, quieto, reloj, sombra, suave } from "./equipos.js";
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -11,8 +12,8 @@ const TOMAS = {
   monitor: { pos: v(0.25, 1.75, 6.1), ver: v(0, 1.52, 0), corre: 0.19, ancho: 3.7 },
   celular: { pos: v(2.35, 0.98, 3.6), ver: v(2.5, 0.72, 0.75), corre: 0.19, ancho: 1.15 },
   teclado: { pos: v(0.1, 3.7, 3.25), ver: v(0.1, 0, 1.4), corre: 0, sube: 0.13, ancho: 3.0 },
-  libros: { pos: v(-0.7, 1.5, 4.9), ver: v(-1.9, 0.55, 0), corre: 0.2, ancho: 2.6 },
-  diplomas: { pos: v(3.0, 2.5, 4.3), ver: v(3.35, 2.45, -1.5), corre: 0.2, ancho: 2.6 },
+  libros: { pos: v(-1.7, 1.75, 5.2), ver: v(-2.6, 1.02, 0), corre: 0.2, ancho: 2.3 },
+  diplomas: { pos: v(3.1, 2.62, 2.9), ver: v(3.38, 2.58, -1.5), corre: 0.2, ancho: 2.3 },
   cierre: { pos: v(-0.4, 1.9, 9.4), ver: v(1.0, 1.25, 0), corre: 0.2, ancho: 5.8, titulo: true },
 };
 
@@ -41,28 +42,58 @@ function madera() {
   return t;
 }
 
-function tecla(texto, w, clara) {
+// Lo que llega tarde (logos, diplomas) pide que se dibuje otra vez.
+let repintar = () => {};
+
+// Medida del rótulo de una tecla, en píxeles del lienzo.
+const PX = 900;
+const lapiz = document.createElement("canvas").getContext("2d");
+const lado = (px) => Math.min(100, px * 2.1); // el logo crece con la letra
+const letra = (px) => `650 ${px}px "Schibsted Grotesk", sans-serif`;
+function largo({ n, logos }, px) {
+  lapiz.font = letra(px);
+  return lapiz.measureText(n).width + logos.length * lado(px) * 1.16 + px * 1.7 + 56;
+}
+
+function tecla({ n, logos }, w, h, px, azul) {
   const c = document.createElement("canvas");
-  c.width = Math.round(w * 560);
-  c.height = 150;
+  c.width = Math.round(w * PX);
+  c.height = Math.round(h * PX);
   const g = c.getContext("2d");
-  g.fillStyle = clara ? AZUL : "#e9ecf0";
-  g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = clara ? "#f4f7fc" : "#16203a";
-  let px = 50;
-  const f = () => (g.font = `600 ${px}px "Schibsted Grotesk", sans-serif`);
-  f();
-  while (g.measureText(texto).width > c.width - 34 && px > 18) {
-    px -= 2;
-    f();
-  }
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText(texto, c.width / 2, c.height / 2 + 3);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = 16;
+  const LOGO = lado(px);
+  const pinta = (ims) => {
+    g.fillStyle = azul ? AZUL : "#eef1f5";
+    g.fillRect(0, 0, c.width, c.height);
+    g.font = letra(px);
+    g.textBaseline = "middle";
+    const ancho = g.measureText(n).width + ims.length * LOGO * 1.16;
+    let x = (c.width - ancho) / 2;
+    g.filter = "saturate(1.45) contrast(1.12)"; // la lámpara los aclara
+    for (const im of ims) {
+      g.drawImage(im, x, (c.height - LOGO) / 2, LOGO, LOGO);
+      x += LOGO * 1.16;
+    }
+    g.filter = "none";
+    g.fillStyle = azul ? "#f4f7fc" : "#16203a";
+    g.fillText(n, x, c.height / 2 + 3);
+    t.needsUpdate = true;
+    repintar();
+  };
+  pinta([]);
+  if (logos.length) Promise.all(logos.map(cargar)).then(pinta, () => {});
   return t;
+}
+
+/** Tecla más angosta arriba que abajo, como las de verdad. */
+function cuerpoTecla(w, h, d) {
+  const g = new RoundedBoxGeometry(w, h, d, 4, 0.022);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setXYZ(i, p.getX(i) - Math.sign(p.getX(i)) * 0.011, p.getY(i), p.getZ(i) - Math.sign(p.getZ(i)) * 0.011);
+  g.computeVertexNormals();
+  return g;
 }
 
 const AZUL = "#1a3a7d";
@@ -71,8 +102,14 @@ const TEMAS = {
   noche: { fondo: "#0a1329", pared: "#1b2b52", entorno: 0.1, sol: "#8fb2ff", fuerza: 0.45, cielo: "#5f7fc0", hemi: 0.2, expone: 1.12, lampara: 1 },
 };
 
-export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
+export function crearEscena(canvas, { tema: temaInicial, nivel: nivelInicial, fijo, empresas, diplomas, alPulsar, alTecla, alTocar, alRendirse }) {
+  let nivel = nivelInicial;
+  let N = NIVELES[nivel];
+  let sucio = true; // hay algo nuevo que dibujar
+  repintar = () => (sucio = true);
   const render = crearRender(canvas);
+  // Casi nada se mueve: las sombras se calculan solo cuando un objeto cambia de sitio.
+  render.shadowMap.autoUpdate = false;
   const escena = new THREE.Scene();
   escena.background = new THREE.Color();
   entorno(render, escena, 0.4);
@@ -104,7 +141,8 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
   sol.shadow.normalBias = 0.02;
   sol.shadow.radius = 5;
   const cielo = new THREE.HemisphereLight("#ffffff", "#7a5a45", 1);
-  escena.add(sol, sol.target, cielo);
+  const general = new THREE.AmbientLight("#ffdcb8", 0); // reemplaza a las luces que se apagan en equipos lentos
+  escena.add(sol, sol.target, cielo, general);
   const marco = new THREE.Group();
   const opaco = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const barra = (w, h, x, y) => {
@@ -144,12 +182,13 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
   // Teclado: cada tecla es una herramienta del stack, una fila por capa
   const teclado = new THREE.Group();
   let teclas = [];
-  const ANCHO = 2.86;
+  const ANCHO = 3.14;
+  const PASO = 0.236;
   const FILAS = 5;
-  const base = new THREE.Mesh(new RoundedBoxGeometry(ANCHO + 0.12, 0.07, FILAS * 0.215 + 0.12, 4, 0.03), metal("#c3cad6", 0.4));
+  const base = new THREE.Mesh(new RoundedBoxGeometry(ANCHO + 0.12, 0.07, FILAS * PASO + 0.12, 4, 0.03), metal("#c3cad6", 0.4));
   base.position.y = 0.04;
   teclado.add(sombra(base));
-  const blanca = mate("#dfe3e8", 0.6);
+  const blanca = mate("#e6eaef", 0.55);
   const azul = mate("#142f68", 0.6);
   const sinDibujo = new THREE.MeshBasicMaterial({ visible: false });
   // Se vuelve a armar al cambiar de idioma, porque los rótulos cambian.
@@ -161,38 +200,45 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
       k.children[1].material.dispose();
     }
     teclas = [];
-    filas.forEach((nombres, f) => {
-      const pesos = nombres.map((t) => Math.max(3.2, t.length * 0.62 + 1.6));
-      const total = pesos.reduce((a, b) => a + b, 0);
+    sucio = render.shadowMap.needsUpdate = true;
+    filas.forEach((fila, f) => {
+      // Toda la fila usa el mismo tamaño de letra: el mayor que entra.
+      let px = 56;
+      const util = ANCHO * PX;
+      const suma = () => fila.reduce((s, x) => s + largo(x, px), 0);
+      while (suma() > util && px > 20) px -= 0.5;
+      const total = suma();
       let x = -ANCHO / 2;
-      nombres.forEach((t, k) => {
-        const w = (pesos[k] / total) * ANCHO;
+      fila.forEach((t, k) => {
+        const w = (largo(t, px) / total) * ANCHO;
         const g = new THREE.Group();
-        const cuerpo = new THREE.Mesh(new RoundedBoxGeometry(w - 0.018, 0.06, 0.197, 3, 0.018), k ? blanca : azul);
-        const cara = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.05, 0.165), new THREE.MeshStandardMaterial({ map: tecla(t, w, !k), roughness: 0.95 }));
+        const cuerpo = new THREE.Mesh(cuerpoTecla(w - 0.014, 0.085, PASO - 0.014), k ? blanca : azul);
+        const [cw, ch] = [w - 0.062, PASO - 0.062];
+        const cara = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch), new THREE.MeshStandardMaterial({ map: tecla(t, cw, ch, px, !k), roughness: 0.9 }));
         cara.rotation.x = -Math.PI / 2;
-        cara.position.y = 0.0312;
+        cara.position.y = 0.0432;
         // Zona de clic sin huecos entre teclas; no se dibuja.
-        const toque = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.215), sinDibujo);
+        const toque = new THREE.Mesh(new THREE.PlaneGeometry(w, PASO), sinDibujo);
         toque.rotation.x = -Math.PI / 2;
-        toque.position.y = 0.032;
+        toque.position.y = 0.044;
         toque.userData.tecla = g;
         g.add(sombra(cuerpo), cara, toque);
-        g.position.set(x + w / 2, 0.1, (f - (FILAS - 1) / 2) * 0.215);
+        g.position.set(x + w / 2, 0.11, (f - (FILAS - 1) / 2) * PASO);
         g.userData = { hunde: 0, f, k };
         teclado.add(g);
         teclas.push(g);
         x += w;
       });
     });
+    if (nivel === 0) aligerar(teclado);
   };
-  teclado.position.set(0.1, 0, 1.32);
+  teclado.position.set(0.16, 0, 1.3);
   escena.add(teclado);
 
   // Objetos de la mesa
   const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.16, 40, 24), mate("#eef0ee", 0.35));
   mouse.scale.set(0.82, 0.42, 1.3);
-  mouse.position.set(1.82, 0.055, 1.35);
+  mouse.position.set(2.0, 0.055, 1.42);
   escena.add(sombra(mouse));
   const perfil = [[0, 0], [0.2, 0], [0.225, 0.03], [0.235, 0.48], [0.215, 0.48], [0.205, 0.05], [0, 0.05]].map(([x, y]) => new THREE.Vector2(x, y));
   const taza = new THREE.Group();
@@ -205,24 +251,162 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
   cafe.rotation.x = -Math.PI / 2;
   cafe.position.y = 0.41;
   taza.add(new THREE.Mesh(new THREE.LatheGeometry(perfil, 56), loza), asa, cafe);
-  taza.position.set(-1.62, 0, 0.5);
+  taza.position.set(-1.8, 0, 0.42);
   taza.rotation.y = 0.5;
   escena.add(sombra(taza));
 
-  const libros = new THREE.Group();
-  [["#16284f", 1.15, 0.15, 0.05], ["#8fa9cf", 1.05, 0.11, -0.09], ["#e6e8e3", 0.95, 0.09, 0.12]].reduce((y, [col, w, h, r]) => {
-    const tapa = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.76, 2, 0.012), mate(col, 0.8));
-    const hojas = new THREE.Mesh(new THREE.BoxGeometry(w - 0.03, h - 0.035, 0.752), mate("#f2efe6", 0.95));
-    hojas.position.z = 0.012;
+  // Vapor del café
+  const nube = document.createElement("canvas");
+  nube.width = nube.height = 64;
+  {
+    const g = nube.getContext("2d");
+    const d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    d.addColorStop(0, "rgba(255,255,255,1)");
+    d.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = d;
+    g.fillRect(0, 0, 64, 64);
+  }
+  const vapor = [];
+  const nubeT = new THREE.CanvasTexture(nube);
+  for (let i = 0; i < 6 && !quieto; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: nubeT, transparent: true, opacity: 0, depthWrite: false }));
+    vapor.push(s);
+    escena.add(s);
+  }
+
+  // Un libro por empresa, con su logo en el lomo y en la tapa. Al leer una experiencia, su libro sale de la pila.
+  const pila = new THREE.Group();
+  const LW = 1.24;
+  const LD = 0.92;
+  const libros = empresas.map(({ nombre, logo, tapa, tinta, grosor }, i) => {
     const l = new THREE.Group();
-    l.add(tapa, hojas);
-    l.position.y = y + h / 2;
-    l.rotation.y = r;
-    libros.add(l);
-    return y + h;
-  }, 0);
-  libros.position.set(-2.75, 0, -0.35);
-  escena.add(sombra(libros));
+    const forro = mate(tapa, 0.62);
+    const caja = (w, h, d, y, z, m, r = 0.008) => {
+      const o = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), m);
+      o.position.set(0, y, z);
+      l.add(sombra(o));
+    };
+    caja(LW, 0.022, LD, grosor / 2 - 0.011, 0, forro);
+    caja(LW, 0.022, LD, -grosor / 2 + 0.011, 0, forro);
+    caja(LW, grosor, 0.05, 0, LD / 2 - 0.02, forro, 0.02);
+    caja(LW - 0.06, grosor - 0.04, LD - 0.07, 0, -0.005, mate("#efeade", 0.95));
+    const cara = (w, h, dibuja) => {
+      const c = document.createElement("canvas");
+      c.width = 1024;
+      c.height = Math.round((1024 * h) / w);
+      const g = c.getContext("2d");
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 16;
+      const pinta = (im) => {
+        g.fillStyle = tapa;
+        g.fillRect(0, 0, c.width, c.height);
+        if (im) dibuja(g, c, im);
+        t.needsUpdate = true;
+        repintar();
+      };
+      pinta();
+      cargar(logo).then(pinta, () => {});
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.62 }));
+      m.receiveShadow = true;
+      l.add(m);
+      return m;
+    };
+    const lomo = cara(LW - 0.05, grosor - 0.045, (g, c, im) => {
+      const r = im.width / im.height;
+      // Un logo casi cuadrado queda chico en el lomo: se acompaña con el nombre.
+      const alto = c.height * (r < 1.5 ? 0.92 : 0.72);
+      const ancho = Math.min(alto * r, c.width * 0.8);
+      g.font = `800 ${c.height * 0.44}px "Schibsted Grotesk", sans-serif`;
+      const texto = r < 1.5 ? g.measureText(nombre).width + 34 : 0;
+      const x = (c.width - ancho - texto) / 2;
+      g.drawImage(im, x, (c.height - ancho / r) / 2, ancho, ancho / r);
+      g.fillStyle = tinta;
+      g.textBaseline = "middle";
+      if (texto) g.fillText(nombre, x + ancho + 34, c.height * 0.53);
+    });
+    lomo.position.z = LD / 2 + 0.0055;
+    const frente = cara(LW - 0.05, LD - 0.09, (g, c, im) => {
+      const r = im.width / im.height;
+      const ancho = Math.min(c.width * 0.72, c.height * 0.76 * r);
+      g.drawImage(im, (c.width - ancho) / 2, (c.height - ancho / r) / 2, ancho, ancho / r);
+    });
+    frente.rotation.x = -Math.PI / 2;
+    frente.position.set(0, grosor / 2 + 0.0008, -0.02);
+    const toque = new THREE.Mesh(new THREE.BoxGeometry(LW, grosor, LD), sinDibujo);
+    toque.userData.toca = ["libro", i];
+    l.add(toque);
+    l.rotation.order = "YXZ";
+    l.userData = { grosor, giro: [0.05, -0.07, 0.1][i % 3], sale: 0, toque };
+    pila.add(l);
+    return l;
+  });
+  pila.position.set(-2.75, 0, -0.35);
+  escena.add(pila);
+  let libroFuera = -1;
+  let librosListos = false;
+  /** Devuelve true si algún libro se movió. */
+  const moverLibros = (dt) => {
+    if (librosListos && libros.every((l, i) => l.userData.sale === (i === libroFuera ? 1 : 0))) return false;
+    librosListos = true;
+    let y = 0;
+    libros.forEach((l, i) => {
+      const u = l.userData;
+      const meta = i === libroFuera ? 1 : 0;
+      u.sale = suave(u.sale, meta, quieto ? 1e4 : 5, dt);
+      if (Math.abs(u.sale - meta) < 0.0008) u.sale = meta;
+      const e = u.sale * u.sale * (3 - 2 * u.sale);
+      const enPila = y + u.grosor / 2;
+      l.position.set(0.05 * e, enPila + (1.62 - enPila) * e, 0.75 * e + Math.sin(Math.PI * e) * 0.35);
+      l.rotation.set(1.42 * e, u.giro + (0.2 - u.giro) * e, 0);
+      // Los de arriba bajan a ocupar el sitio del que salió.
+      y += u.grosor * (1 - e);
+    });
+    return true;
+  };
+
+  // Reloj de pared: marca la hora de Lima
+  const relojPared = new THREE.Group();
+  const aro = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 64), mate(AZUL, 0.4));
+  aro.rotation.x = Math.PI / 2;
+  const esfera = new THREE.Mesh(new THREE.CircleGeometry(0.325, 64), mate("#f3f5f9", 0.7));
+  esfera.position.z = 0.031;
+  esfera.receiveShadow = true;
+  relojPared.add(sombra(aro), esfera);
+  const aguja = (w, h, color, z, atras = 0.04) => {
+    const giro = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h + atras, 0.006), mate(color, 0.5));
+    m.position.y = (h - atras) / 2;
+    giro.add(m);
+    giro.position.z = z;
+    relojPared.add(giro);
+    return giro;
+  };
+  for (let i = 0; i < 12; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(i % 3 ? 0.008 : 0.018, i % 3 ? 0.03 : 0.05, 0.004), mate("#16203a", 0.6));
+    const a = (i * Math.PI) / 6;
+    m.position.set(Math.sin(a) * 0.28, Math.cos(a) * 0.28, 0.033);
+    m.rotation.z = -a;
+    relojPared.add(m);
+  }
+  const horas = aguja(0.024, 0.16, "#16203a", 0.038);
+  const minutos = aguja(0.017, 0.24, "#16203a", 0.045);
+  const segundos = aguja(0.007, 0.26, "#2b57ad", 0.052, 0.07);
+  relojPared.position.set(-2.45, 3.02, -1.52);
+  escena.add(relojPared);
+  let marcado = -1;
+  /** Devuelve true si las agujas se movieron. En el nivel más bajo no hay segundero. */
+  const ponerHora = () => {
+    const s = (Date.now() / 1000 - 5 * 3600) % 43200; // Perú es UTC-5 todo el año
+    const marca = Math.floor(nivel ? s : s / 60);
+    if (marca === marcado) return false;
+    marcado = marca;
+    segundos.visible = nivel > 0;
+    horas.rotation.z = (-s / 43200) * Math.PI * 2;
+    minutos.rotation.z = (-(s % 3600) / 3600) * Math.PI * 2;
+    segundos.rotation.z = (-Math.floor(s % 60) / 60) * Math.PI * 2;
+    return true;
+  };
 
   const planta = new THREE.Group();
   const maceta = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.23, 0.46, 48), mate("#d9dbd4", 0.85));
@@ -260,49 +444,38 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
   planta.scale.setScalar(1.15);
   escena.add(sombra(planta));
 
-  // Diplomas en la pared
-  const diplomas = [];
-  for (let i = 0; i < 4; i++) {
-    const c = document.createElement("canvas");
-    c.width = 760;
-    c.height = 540;
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    const g = new THREE.Group();
-    const borde = new THREE.Mesh(new RoundedBoxGeometry(0.96, 0.7, 0.04, 2, 0.01), mate("#1a2c55", 0.45));
-    const hoja = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.62), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
-    hoja.position.z = 0.021;
-    g.add(sombra(borde), hoja);
-    g.position.set(2.84 + (i % 2) * 1.08, 2.86 - Math.floor(i / 2) * 0.82, -1.52);
-    escena.add(g);
-    diplomas.push({ c, t });
-  }
-  const pintarDiplomas = (lista) =>
-    diplomas.forEach(({ c, t }, i) => {
-      const g = c.getContext("2d");
-      g.fillStyle = "#f3f5f9";
-      g.fillRect(0, 0, 760, 540);
-      g.fillStyle = AZUL;
-      g.fillRect(0, 0, 760, 26);
-      g.fillStyle = "#15233f";
-      g.font = '800 58px "Schibsted Grotesk", sans-serif';
-      let y = 150;
-      let linea = "";
-      for (const p of `${lista[i][0]} `.split(" ")) {
-        if (g.measureText(`${linea} ${p}`).width > 640 || !p) {
-          g.fillText(linea.trim(), 56, y);
-          y += 66;
-          linea = "";
-        }
-        linea += ` ${p}`;
-      }
-      g.fillStyle = "#4b5c7e";
-      g.font = '500 32px "Schibsted Grotesk", sans-serif';
-      g.fillText("Universidad Autónoma del Perú", 56, 432);
-      g.fillText(lista[i][1], 56, 478);
-      t.needsUpdate = true;
+  // Diplomas en la pared: los documentos originales. Arriba los horizontales, abajo los verticales.
+  const cuadros = [];
+  // Se cargan de a uno y después de lo principal, para no trabar la entrada.
+  let turno = new Promise((ok) => setTimeout(ok, 900));
+  for (const vertical of [false, true]) {
+    const fila = diplomas.map((d, i) => ({ ...d, i })).filter((d) => Boolean(d.vertical) === vertical);
+    const [w, h] = vertical ? [0.6, 0.849] : [0.95, 0.672];
+    fila.forEach(({ src, i }, k) => {
+      const g = new THREE.Group();
+      const borde = new THREE.Mesh(new RoundedBoxGeometry(w + 0.07, h + 0.07, 0.045, 2, 0.01), mate("#1a2c55", 0.4));
+      const papel = new THREE.MeshStandardMaterial({ color: "#f3f5f9", roughness: 0.6 });
+      const hoja = new THREE.Mesh(new THREE.PlaneGeometry(w, h), papel);
+      hoja.position.z = 0.0235;
+      hoja.receiveShadow = true;
+      hoja.userData.toca = ["diploma", i];
+      turno = turno.then(() => cargar(src)).then((im) => {
+        const t = new THREE.Texture(im);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 16;
+        t.needsUpdate = true;
+        hoja.material.map = t;
+        hoja.material.needsUpdate = true;
+        repintar();
+      }, () => {});
+      g.add(sombra(borde), hoja);
+      g.position.set(3.38 + (k - (fila.length - 1) / 2) * (w + 0.13), vertical ? 2.17 : 3.04, -1.52);
+      g.userData = { i, sale: 0 };
+      escena.add(g);
+      cuadros.push(g);
     });
+  }
+  let diplomaVisto = -1;
 
   // Lámpara: de día está apagada, de noche manda ella
   const lampara = new THREE.Group();
@@ -344,7 +517,11 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
   relleno.position.set(1.7, 2.5, 0.9);
   const rincon = new THREE.PointLight("#b9ccff", 0, 6, 2);
   rincon.position.set(-1.9, 2.1, 1.9);
-  escena.add(foco, calida, calida.target, brillo, relleno, rincon);
+  // Luz de cuadro: de noche deja leer los diplomas
+  const galeria = new THREE.SpotLight("#fff1dc", 0, 6, 0.75, 0.9, 1.4);
+  galeria.position.set(3.38, 4.5, 0.9);
+  galeria.target.position.set(3.38, 2.5, -1.52);
+  escena.add(foco, calida, calida.target, brillo, relleno, rincon, galeria, galeria.target);
 
   // Tema: se mezcla entre día y noche con un solo número
   const col = {};
@@ -355,6 +532,16 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
   const prendido = new THREE.Color("#ffe6b8");
   const aplicarTema = (f) => {
     mezcla = f;
+    // Una luz en cero igual se calcula en cada punto: la que no alumbra se apaga de verdad.
+    calida.visible = brillo.visible = f > 0;
+    galeria.visible = f > 0 && N.luces > 0;
+    relleno.visible = f > 0 && N.luces > 1;
+    rincon.visible = f > 0 && N.luces > 2;
+    const conSol = nivel > 1 || f < 0.5;
+    if (sol.castShadow !== conSol) {
+      sol.castShadow = conSol;
+      render.shadowMap.needsUpdate = true;
+    }
     const c = (k, a) => a.lerpColors(col.dia[k], col.noche[k], f);
     const n = (k) => TEMAS.dia[k] + (TEMAS.noche[k] - TEMAS.dia[k]) * f;
     c("fondo", escena.background);
@@ -363,6 +550,7 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
     c("cielo", cielo.color);
     sol.intensity = n("fuerza");
     cielo.intensity = n("hemi");
+    general.intensity = N.suple * f;
     escena.environmentIntensity = n("entorno");
     render.toneMappingExposure = n("expone");
     foco.material.color.lerpColors(apagado, prendido, f);
@@ -370,6 +558,7 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
     brillo.intensity = 5 * f;
     relleno.intensity = 7 * f;
     rincon.intensity = 5 * f;
+    galeria.intensity = 9 * f;
   };
 
   // Cámara
@@ -384,21 +573,67 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
     H = innerHeight;
     render.setSize(W, H, false);
     cam.aspect = W / H;
+    sucio = true;
   };
+  // Mientras algo se mueve se dibuja con menos puntos; al quedar quieto, una vez y nítido.
+  let nitida = false;
+  const puntos = (q) => Math.min(devicePixelRatio, q ? N.quieta : N.mueve, innerWidth < 820 ? 1.75 : 2);
+  const enfocar = (q) => {
+    nitida = q;
+    if (render.getPixelRatio() === puntos(q)) return;
+    render.setPixelRatio(puntos(q));
+    sucio = true;
+  };
+  const ojo = vigia();
+  // En el nivel más bajo los materiales se cambian por otros sin reflejos, mucho más baratos de calcular.
+  const ligeros = new Map();
+  const aligerar = (o) =>
+    o.traverse((m) => {
+      const a = m.material;
+      if (!a?.isMeshStandardMaterial) return;
+      if (!ligeros.has(a)) ligeros.set(a, new THREE.MeshLambertMaterial({ color: a.color, map: a.map, side: a.side }));
+      m.material = ligeros.get(a);
+    });
+  const ponerNivel = (n) => {
+    nivel = n;
+    N = NIVELES[n];
+    for (const l of [sol, calida]) {
+      l.shadow.mapSize.setScalar(l === sol ? N.sombra : Math.min(1024, N.sombra));
+      l.shadow.radius = n ? (l === sol ? 5 : 1) : 1; // el borde muy suave deja un punteado a baja resolución
+      l.shadow.map?.dispose();
+      l.shadow.map = null;
+    }
+    render.shadowMap.needsUpdate = true;
+    if (n === 0) {
+      escena.environment = null;
+      aligerar(escena);
+    }
+    for (const e of [monitor, cel]) e.userData.pantalla.cada = N.vivo;
+    for (const s of vapor) s.visible = N.ambiente;
+    mezcla = mezcla < 0 ? -1 : mezcla;
+    if (mezcla >= 0) aplicarTema(mezcla);
+    enfocar(nitida);
+    ojo.reiniciar(1500);
+    sucio = true;
+  };
+  ponerNivel(nivel);
   medir();
   addEventListener("resize", medir);
+  let senala = true; // el puntero se movió desde el último cuadro
   addEventListener("pointermove", (e) => {
+    senala = true;
     mx = (e.clientX / innerWidth - 0.5) * 2;
     my = (e.clientY / innerHeight - 0.5) * 2;
   });
 
   const vidrios = [monitor.userData.vidrio, cel.userData.vidrio];
+  const tocables = [...vidrios, ...libros.map((l) => l.userData.toque), ...cuadros.map((g) => g.children[1])];
   const rayo = new THREE.Raycaster();
   const punto = new THREE.Vector2();
   const apunta = () => {
     rayo.setFromCamera(punto.set(mx, -my), cam);
     if (toma === TOMAS.teclado) return rayo.intersectObjects(teclas.map((k) => k.children[2]), false)[0]?.object.userData.tecla;
-    return rayo.intersectObjects(vidrios, false)[0]?.object;
+    return rayo.intersectObjects(tocables, false)[0]?.object;
   };
   canvas.addEventListener("click", (e) => {
     mx = (e.clientX / innerWidth - 0.5) * 2;
@@ -406,6 +641,7 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
     const x = apunta();
     if (!x) return;
     if (x.isGroup) alTecla(x.userData.f, x.userData.k);
+    else if (x.userData.toca) alTocar(...x.userData.toca);
     else alPulsar(x === vidrios[1] ? "celular" : "monitor");
   });
 
@@ -419,7 +655,32 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
   const normal = v(0, 0, 0);
   const cuat = new THREE.Quaternion();
   const esq = [v(0, 0, 0), v(0, 0, 0), v(0, 0, 0), v(0, 0, 0)];
+  const huella = new Float32Array(8);
+  const nueva = new Float32Array(8);
+  let bajo = null;
+  let previo = 0;
+  let dibujo = false; // si el cuadro anterior se dibujó
+  let ultimo = 0;
+  let movio = 0;
+  let costo = 0;
   function cuadro() {
+    const ahora = performance.now();
+    if (dibujo && !usando && !fijo) {
+      const baja = ojo.anotar(ahora - previo, costo, nivel);
+      if (baja < 0) {
+        recordar(-1);
+        render.setAnimationLoop(null);
+        render.dispose();
+        return alRendirse();
+      }
+      if (baja) {
+        ponerNivel(nivel - baja);
+        recordar(nivel);
+      }
+    }
+    previo = ahora;
+    dibujo = false;
+    let mueve = false;
     const { dt, t } = pulso();
     const paso = dt || 0.016;
     const vertical = W < 821;
@@ -456,7 +717,7 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
     }
     est.corre = suave(est.corre, corre, vel, paso);
     est.sube = suave(est.sube, sube, vel, paso);
-    est.raton = suave(est.raton, usando || quieto || vertical ? 0 : 1, 6, paso);
+    est.raton = suave(est.raton, usando || quieto || vertical || nivel < 2 ? 0 : 1, 6, paso);
     est.listo = true;
     cam.position.copy(est.pos);
     cam.position.x += mx * 0.16 * est.raton;
@@ -464,24 +725,64 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
     cam.lookAt(est.ver);
     cam.setViewOffset(W, H, -W * est.corre, H * est.sube, W, H);
     cam.updateMatrixWorld();
+    nueva.set([cam.position.x, cam.position.y, cam.position.z, est.ver.x, est.ver.y, est.ver.z, est.corre, est.sube]);
+    if (nueva.some((x, i) => Math.abs(x - huella[i]) > 0.0004)) {
+      huella.set(nueva);
+      mueve = true;
+    }
 
-    if (Math.abs(mezcla - metaTema) > 0.001) aplicarTema(mezcla < 0 || quieto ? metaTema : suave(mezcla, metaTema, 5, paso));
+    if (mezcla !== metaTema) {
+      const f = mezcla < 0 || quieto ? metaTema : suave(mezcla, metaTema, 5, paso);
+      aplicarTema(Math.abs(f - metaTema) < 0.002 ? metaTema : f);
+      mueve = true;
+    }
 
-    monitor.userData.pantalla.avanzar(quieto ? 9 : dt);
-    cel.userData.pantalla.avanzar(quieto ? 9 : dt);
-    if (!quieto) hojas.forEach((h, i) => (h.rotation.x = h.userData.x + Math.sin(t * 0.9 + i) * 0.012));
+    for (const e of [monitor, cel]) {
+      const c = e.userData.pantalla.avanzar(quieto ? 9 : dt);
+      if (c) sucio = true;
+      if (c > 1) mueve = true;
+    }
 
-    const bajo = usando || vertical ? null : apunta();
-    canvas.style.cursor = bajo ? "pointer" : "";
+    if (senala || mueve) {
+      bajo = usando || vertical ? null : apunta();
+      canvas.style.cursor = bajo ? "pointer" : "";
+      senala = false;
+    }
+    if (ponerHora()) sucio = true;
+    if (moverLibros(paso)) mueve = render.shadowMap.needsUpdate = true;
+    // Vapor y hojas: 30 veces por segundo bastan, y ninguna si el proyecto se está usando.
+    const ambiente = N.ambiente && !quieto && !usando;
+    if (ambiente && ahora - ultimo > 30) sucio = true;
+    if (ambiente) hojas.forEach((h, i) => (h.rotation.x = h.userData.x + Math.sin(t * 0.9 + i) * 0.012));
+    if (ambiente) vapor.forEach((s, i) => {
+      const f = (t * 0.16 + i / vapor.length) % 1;
+      s.position.set(-1.8 + Math.sin(t * 0.7 + i * 2.1) * 0.05 * f, 0.46 + f * 0.62, 0.42);
+      s.scale.set(0.16 + f * 0.2, 0.24 + f * 0.24, 1);
+      s.material.opacity = Math.sin(Math.PI * f) * 0.13;
+    });
+    const mirado = bajo?.userData.toca?.[0] === "diploma" ? bajo.userData.toca[1] : diplomaVisto;
+    for (const g of cuadros) {
+      const u = g.userData;
+      const meta = u.i === mirado ? 1 : 0;
+      if (u.sale === meta) continue;
+      u.sale = suave(u.sale, meta, quieto ? 1e4 : 9, paso);
+      if (Math.abs(u.sale - meta) < 0.002) u.sale = meta;
+      mueve = render.shadowMap.needsUpdate = true;
+      g.position.z = -1.52 + u.sale * 0.16;
+      g.scale.setScalar(1 + u.sale * 0.05);
+    }
     const enTeclado = toma === TOMAS.teclado;
     for (const k of teclas) {
       const u = k.userData;
       const meta = enTeclado ? (u.f === elegida[0] && u.k === elegida[1] ? 1 : bajo === k ? 0.55 : 0) : 0;
+      if (u.hunde === meta) continue;
       u.hunde = suave(u.hunde, meta, 18, dt);
-      k.position.y = 0.1 - u.hunde * 0.034;
+      if (Math.abs(u.hunde - meta) < 0.004) u.hunde = meta;
+      mueve = true;
+      k.position.y = 0.11 - u.hunde * 0.038;
     }
 
-    if (enEsquinas && usando) {
+    if (enEsquinas && usando && (mueve || sucio)) {
       const cl = usando === "celular";
       const o = cl ? cel : monitor;
       const [w, h] = cl ? [0.435, 0.95] : [1.6, 1.0];
@@ -489,8 +790,19 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
       [[-w, h], [w, h], [w, -h], [-w, -h]].forEach(([x, y], i) => o.localToWorld(esq[i].set(x, y, z)).project(cam));
       enEsquinas(esq.map((e) => [(e.x * 0.5 + 0.5) * W, (-e.y * 0.5 + 0.5) * H]));
     }
+    if (mueve) movio = ahora;
+    if (nitida !== ahora - movio > 350) enfocar(!nitida);
+    if (!mueve && !sucio) return;
     render.render(escena, cam);
+    sucio = false;
+    dibujo = true;
+    ultimo = ahora;
+    costo = performance.now() - ahora;
   }
+  document.addEventListener("visibilitychange", () => {
+    ojo.reiniciar();
+    sucio = true;
+  });
   render.setAnimationLoop(cuadro);
 
   return {
@@ -498,17 +810,25 @@ export function crearEscena(canvas, { tema: temaInicial, alPulsar, alTecla }) {
     avanzar: (f) => (avance = f),
     tema: (n) => (metaTema = n === "noche" ? 1 : 0),
     teclado: armarTeclado,
-    diplomas: pintarDiplomas,
+    /** Saca de la pila el libro `i`; con -1 vuelven todos. */
+    libro: (i) => (libroFuera = i),
+    /** Adelanta el diploma `i` de la pared; con -1, ninguno. */
+    diploma: (i) => (diplomaVisto = i),
     elegirTecla: (f, k) => (elegida = [f, k]),
     /** Pone la cámara de frente; `cb` recibe en cada cuadro las 4 esquinas de la pantalla en píxeles. */
     usar: (cual, cb) => {
       usando = cual;
       enEsquinas = cb;
+      sucio = senala = true;
     },
     soltar: () => {
       usando = null;
       enEsquinas = null;
+      sucio = senala = true;
+      ojo.reiniciar();
     },
+    nivel: () => nivel,
+    dibujos: () => render.info.render,
     monitor: monitor.userData.pantalla,
     celular: cel.userData.pantalla,
   };

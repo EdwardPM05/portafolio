@@ -25,6 +25,8 @@ El portafolio es la mesa donde se hizo el trabajo. No hay grilla de tarjetas: el
 - **Todo texto vive en `src/datos`** con `{ es, en }`.
 - **Las demos dicen qué son.** Sitio real, o versión de muestra con datos inventados.
 - Sin WebGL queda una página normal con capturas. Con movimiento reducido no hay transiciones.
+- La mesa se dibuja solo cuando algo cambia y baja sola su detalle en equipos lentos (`src/escena/calidad.js`, cuatro niveles; `?calidad=0` a `3` fija uno y `-1` quita el 3D). Lo que se agregue a la escena debe avisar que cambió, o no se verá.
+- Nada de frases que expliquen la pantalla o digan cómo usarla: títulos, etiquetas y datos.
 
 # Dónde está cada cosa
 

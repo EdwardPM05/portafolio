@@ -106,6 +106,15 @@ h1 { font-size: clamp(3.4rem, 7.6vw, 6rem); line-height: 0.93; }
 .vista { padding: 5rem clamp(1.1rem, 4vw, 3.5rem) 1rem; }
 html:not(.con-3d) .tira { display: none; }
 html:not(.con-3d) .info { margin-top: 1rem; }
+html:not(.con-3d) :is(.papel, .papel.ancho, .info, .franja) { width: 100%; }
+html:not(.con-3d) :is(.lista, .certs, .papel.ancho > p) { max-width: 60rem; }
+@media (min-width: 821px) {
+  html:not(.con-3d) #inicio .vista { min-height: 62svh; display: flex; align-items: center; }
+  html:not(.con-3d) .servicios { columns: 3; }
+  html:not(.con-3d) .papel:has(.respaldo) { display: grid; grid-template: repeat(11, auto) 1fr / minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 3rem; justify-items: start; }
+  html:not(.con-3d) .papel:has(.respaldo) > * { grid-column: 1; }
+  html:not(.con-3d) .papel > .respaldo { grid-area: 1 / 2 / span 12; justify-self: center; width: auto; max-width: 100%; max-height: 64svh; margin: 0; }
+}
 
 /* Con 3D: la mesa y las fichas quedan fijas; el scroll solo decide cuál se ve. */
 .con-3d main { pointer-events: none; }
@@ -172,7 +181,11 @@ body:not([data-zona="proyecto"]) .tira { translate: 0 100%; visibility: hidden; 
   .con-3d .franja { display: none; }
   .con-3d .teclas { pointer-events: auto; max-height: 34svh; overflow: auto; }
   .con-3d .vista .info { margin-top: 0; max-height: 30svh; }
-  .teclas button { font-size: 0.92rem; }
+  .teclas button { flex: 1 1 auto; font-size: 0.92rem; }
+  .teclas .capa { flex-basis: 100%; }
+  .acciones .boton, .usado button { flex: 1 1 auto; text-align: center; }
+  .pie .probar { flex: 1 1 100%; }
+  .pie .vistas { flex: 1; }
   .libre { width: 100%; }
   .con-3d .libre :is(h1, h2) { position: absolute; top: 4.4rem; left: 1.1rem; right: 1.1rem; }
   h1 { font-size: 3.3rem; }
@@ -184,3 +197,5 @@ body:not([data-zona="proyecto"]) .tira { translate: 0 100%; visibility: hidden; 
 }
 @media (max-height: 760px) and (min-width: 821px) { body { font-size: 0.98rem; line-height: 1.45; } .papel { padding: 1.2rem 1.5rem; } }
 @media (prefers-reduced-motion: reduce) { *, .con-3d .vista, .uso { transition: none !important; animation: none !important; } }
+/* En pantallas medianas el texto termina antes de la pila de libros. */
+@media (min-width: 821px) and (max-width: 1500px) { #inicio .rol { max-width: 20rem; } }
