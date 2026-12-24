@@ -22,13 +22,13 @@ Full-stack con impacto de negocio real, no solo ejercicios de portafolio: varios
 
 - Los visitantes llegan por link directo (CV, LinkedIn, referido) y navegan solos, sin acompañamiento.
 - El CV se descarga en PDF desde el hero.
-- Los proyectos se agrupan por tarjeta con carrusel de capturas reales (no mockups) y, cuando aplica, link a demo en vivo o al repositorio.
+- Los proyectos se ven en el monitor o el celular de una mesa 3D, con capturas reales y, cuando aplica, una versión que se usa ahí mismo.
 - Varios proyectos son herramientas internas para empresas (Nova Smart, Goyo, SIMA) sin demo pública — solo capturas + descripción; eso es intencional y no debe leerse como "incompleto".
 
 ## Capabilities and Constraints
 
-- Sitio estático (Vite + React), sin backend propio; el formulario de contacto envía vía Formspree.
-- 16 proyectos activos en el catálogo, con conteos de capturas muy dispares (3 a 16 imágenes) — el layout debe sostenerse igual de bien con tarjetas cortas y largas.
+- Sitio estático (Vite, JavaScript y Three.js), en español e inglés, sin backend propio; el contacto es por WhatsApp y LinkedIn.
+- 25 proyectos en el catálogo, con conteos de capturas muy dispares; el diseño debe sostenerse igual con fichas cortas y largas.
 - Algunos proyectos son privados/internos de empresas (Nova Smart, SIMATV, ERP Goyo, WhatsApp automation/bandeja) y no tienen — ni tendrán — link público a código; otros son open source con paquete npm o repo público.
 - Un subconjunto de proyectos está construido para clientes/empresas de terceros bajo encargo (Nova Smart, SIMA, Goyo), y otro subconjunto son herramientas propias que Edward construyó para su propio flujo de trabajo (ControlPorts, FastData, Gracias-Edward) — esta distinción es real y vale la pena que el diseño la deje leer, no que la borre.
 
@@ -40,7 +40,7 @@ Full-stack con impacto de negocio real, no solo ejercicios de portafolio: varios
 
 ## Evidence on Hand
 
-- 16 proyectos reales con capturas de pantalla auténticas (no mockups) en `public/images/projects/`, entre 3 y 16 imágenes por proyecto.
+- Proyectos reales con capturas de pantalla auténticas (no mockups) en `public/images/projects/`, entre 3 y 16 imágenes por proyecto.
 - CV descargable en PDF en `public/CV/`.
 - Sin testimonios, logos de clientes ni métricas de negocio publicadas todavía — no inventar ninguno de los tres.
 

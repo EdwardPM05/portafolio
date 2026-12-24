@@ -1,24 +1,36 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-tema="noche">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edward Pittman | Ingeniero de Software</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Special+Elite&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edward Pittman | Desarrollador mobile y full stack</title>
+<meta name="description" content="Edward Pittman, desarrollador mobile y full stack en Lima. Entra a su mesa de trabajo y usa sus proyectos dentro de la pantalla.">
+<meta name="theme-color" content="#0a1329">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&display=swap" rel="stylesheet">
+<script>
+  // Antes de pintar: el tema y el idioma que la persona ya eligió.
+  try {
+    var r = document.documentElement;
+    if (localStorage.tema === "dia") r.dataset.tema = "dia";
+    var i = localStorage.idioma || (/^es/i.test(navigator.language) ? "es" : "en");
+    r.lang = i;
+  } catch (e) {}
+</script>
 </head>
 <body>
 <!--
-THESIS: El portafolio es una orden de trabajo de campo, no una tarjeta de presentación: cada proyecto es un folio ejecutado, firmado y sellado "completado y verificado" — rechaza el fondo negro con gradiente azul-cian que cualquier generador de IA produce para "developer portfolio".
-OWN-WORLD: Papel kraft (#e9e0c9) y crema (#f4efdc), tinta casi negra (#20242b), un solo acento naranja-óxido (#c3521f) para estados activos/CTA, verde (#4a6b3f) reservado para "en producción"/WhatsApp. Barlow Condensed para títulos en bloque, Special Elite para el sello/kicker a máquina de escribir, JetBrains Mono para folios y datos tabulares. Fichas con doble borde, sello circular rotado, sin radios ni sombras de glow.
-STORY: Un reclutador o cliente llega y entiende en un vistazo que no es un ejercicio de práctica: es trabajo ejecutado, verificado, con folio y firma. Navega las fichas de proyecto como un inspector revisando órdenes completadas, y escribe por WhatsApp porque el correo nunca se lee.
-FIRST VIEWPORT: Campo kraft a todo ancho. Ficha de trabajo centrada: kicker "Orden de trabajo — ficha técnica", "Edward Pittman" en bloque, el sello "Completado y verificado" rotado a la derecha, el párrafo de presentación, y dos botones: Descargar CV y Escríbeme por WhatsApp.
-FORM: Orden de trabajo de campo, candidato 1 de mi lista de 7; semilla c4e76f7e, índice asignado 7 (manifiesto de almacén, no elegido — el usuario eligió la candidata de mayor resonancia).
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+THESIS: el portafolio es la mesa donde se hizo el trabajo. No hay tarjetas: la cámara se acerca al monitor o al celular y ahí corre, y se usa, cada proyecto.
+OWN-WORLD: azul noche, nogal, metal claro, lámpara cálida; de día, la misma mesa con luz de ventana. Una sola familia, Schibsted Grotesk.
+STORY: se ve la mesa, cada tramo de scroll trae un proyecto a su equipo y se puede usar, las teclas explican el stack, los diplomas están en la pared y al final se vuelve a la mesa para escribirle.
+FIRST VIEWPORT: nombre grande a la izquierda sobre la pared, mesa con monitor y celular encendidos a la derecha, botones CV y WhatsApp bajo el nombre.
+FORM: candidato 7 de la lista propia (mesa de trabajo); seed 0a6eb276.
 -->
-
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+<canvas id="escena" aria-hidden="true"></canvas>
+<div id="app"></div>
+<noscript><h1>Edward Pittman</h1><p>Desarrollador mobile y full stack en Lima. <a href="/CV/Edward Pittman - CV.pdf">Descargar CV</a> · <a href="https://github.com/EdwardPM05">GitHub</a> · <a href="https://www.linkedin.com/in/edward-pittman-medina-81b564274/">LinkedIn</a></p></noscript>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>
