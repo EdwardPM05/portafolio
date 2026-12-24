@@ -170,7 +170,7 @@ export const proyectos = [
     },
     tech: ["Three.js", "TypeScript", "WebGL"],
     fotos: fotos("anden", 6, "Andén"),
-    links: [],
+    links: [gh("anden")],
     nota: { es: "Proyecto propio, con precios y marcas de muestra.", en: "Personal project, with sample prices and brands." },
     probar: { url: "/demos/anden/index.html", muestra: true },
   },
